@@ -24,6 +24,5 @@ AppData/Roaming/yazi/config/	yazi/config
 .claude/skills/simple-english/	claude/skills/simple-english
 .claude/skills/pr-description/	claude/skills/pr-description
 .claude/skills/dotfiles-backup/	claude/skills/dotfiles-backup
-RiderProjects/ClaudeTools/archify/archify/	claude/skills/archify
 AppData/Roaming/Zed/settings.json	zed/settings.json
 AppData/Roaming/Zed/AGENTS.md	zed/AGENTS.md
