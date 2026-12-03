@@ -39,7 +39,31 @@ if [[ -f "$DEST/claude/skills/pr-description/SKILL.md" ]]; then
   sed -i 's/ (`getJiraIssue`, cloudId from CLAUDE.md)//' "$DEST/claude/skills/pr-description/SKILL.md"
 fi
 
-# Keep only public plugins and GitHub marketplaces from settings.json.
+# Zed: remove the "context_servers" block. It holds the work MCP servers and an API token.
+# settings.json is JSONC (comments, trailing commas), so match the braces, do not parse JSON.
+if [[ -f "$DEST/zed/settings.json" ]]; then
+  python - "$DEST/zed/settings.json" <<'EOF'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+m = re.search(r'\n[ \t]*"context_servers"\s*:\s*\{', text)
+if m:
+    depth, i = 0, m.end() - 1
+    while True:
+        if text[i] == "{": depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0: break
+        i += 1
+    end = i + 1
+    if end < len(text) and text[end] == ",": end += 1
+    text = text[:m.start()] + text[end:]
+with open(path, "w", encoding="utf-8", newline="\n") as f:
+    f.write(text)
+EOF
+fi
+
+# Keep the status line, the hooks, and only public plugins and GitHub marketplaces from settings.json.
 python - "$HOME/.claude/settings.json" "$DEST/claude/plugins.json" <<'EOF'
 import json, re, sys
 src, dst = sys.argv[1], sys.argv[2]
@@ -55,21 +79,15 @@ plugins = {
     p: v for p, v in sorted(s.get("enabledPlugins", {}).items())
     if not deny.search(p) and p.split("@")[-1] in allowed_markets
 }
-out = {"statusLine": s.get("statusLine"), "enabledPlugins": plugins, "extraKnownMarketplaces": markets}
+out = {"statusLine": s.get("statusLine"), "hooks": s.get("hooks"), "enabledPlugins": plugins, "extraKnownMarketplaces": markets}
 with open(dst, "w", encoding="utf-8", newline="\n") as f:
     json.dump(out, f, indent=2)
 EOF
 
 # Scan for company data and secrets.
-pattern='korterra|kordev|@korterra|cloudId|accountId|OTEL_|9b1431bd|712020|token\s*[=:]|password\s*[=:]|apikey|bearer '
-# archify is JavaScript, and it has hundreds of variables named token. For that
-# folder, the generic token and password terms change to real secret formats.
-archify_pattern='korterra|kordev|cloudId|accountId|OTEL_|9b1431bd|712020|apikey|bearer |sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{20,}\.|xox[bp]-'
+pattern='ATATT|korterra|kordev|@korterra|cloudId|accountId|OTEL_|9b1431bd|712020|token\s*[=:]|password\s*[=:]|apikey|bearer '
 found=0
-grep -rinE "$pattern" "$DEST" --exclude=backup.sh --exclude-dir=archify && found=1
-if [[ -d "$DEST/claude/skills/archify" ]]; then
-  grep -rinE "$archify_pattern" "$DEST/claude/skills/archify" && found=1
-fi
+grep -rinE "$pattern" "$DEST" --exclude=backup.sh && found=1
 if [[ "$found" -eq 1 ]]; then
   echo "SCAN FAILED: remove the matches above before you commit."
   exit 2
