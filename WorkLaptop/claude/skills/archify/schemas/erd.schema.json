@@ -55,6 +55,8 @@
         "views": {
           "$ref": "common.schema.json#/$defs/guidedViews"
         },
+        "tour": { "$ref": "common.schema.json#/$defs/tour" },
+        "contracts": { "$ref": "common.schema.json#/$defs/contracts" },
         "legend": {
           "type": "object",
           "additionalProperties": false,

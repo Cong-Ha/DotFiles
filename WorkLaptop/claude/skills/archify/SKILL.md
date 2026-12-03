@@ -15,6 +15,10 @@ Run commands from your working directory. Unless the user names another location
 
 For a real codebase, read [Repository authoring](references/repository-authoring.md) while tracing the requested behavior. A system description uses the steps below; an existing JSON uses the handoff path.
 
+When the user wants to understand, onboard to, or ramp up on a system, codebase, flow, or planned design (an epic or stories not built yet), read [Guided tour](references/guided-tour.md) before you write the candidate, and add a `meta.tour`. For a planned design, it also gives the `status` rules for new, changed, and open parts.
+
+When the diagram shows an SDK, a library, a service interface, or an API that the reader must call, read [Contracts](references/contracts.md) and add a `meta.contracts` with the operations of those nodes. Read the code at a pinned commit and build the data with `bin/contract-excerpt.mjs`. Do not retype signatures.
+
 ## Existing candidate handoff
 
 When the user supplies a frozen candidate, run `finalize` first as one CLI invocation. Its passing receipt completes the automated gates; follow any visual review recommendation under Delivery before claiming visual quality. For repair, follow step 5.
@@ -118,7 +122,7 @@ Reply in the user's language, as briefly as the result allows; the diagram carri
 - Lead with a clickable Markdown link to the HTML: a descriptive title, not the file name, and its absolute path, wrapped in `<...>` when it contains spaces.
 - When the user wants to understand a system or codebase rather than draw a described subject, add one or two sentences with the key takeaway. Skip sentences that only restate what the diagram obviously shows.
 - State anything that changes how the diagram should be read: the abstraction level or deliberately omitted parts when a reader might expect them, illustrative rather than measured values, missing source evidence, or requested content dropped or merged during repair.
-- For several diagrams, report completion once with a link to an existing overview or compact per-diagram links, not a directory path.
+- For several diagrams, report completion once with a link to an existing overview or compact per-diagram links, not a directory path. To build an overview page that embeds several diagrams, read [Multi-diagram overview pages](references/delivery-contract.md#multi-diagram-overview-pages): use in-page Expand, never new-tab links.
 
 Do not recap commands, repair rounds, hashes, quality profiles, or check lists; they stay in the receipts. If asked whether the diagram was verified, answer in one line, such as “Automated checks passed; not visually reviewed.” Give receipt links and details only for reproducibility or troubleshooting. Disclose requested visual review that could not run, and claim visual inspection only when performed. Keep the required update line under Update awareness.
 

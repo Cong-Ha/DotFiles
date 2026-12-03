@@ -155,6 +155,8 @@ export function applyTemplate(template, {
   locale,
   visualPreset = 'classic',
   sourceEvidence = null,
+  tour = null,
+  contracts = null,
 }) {
   if (!SVG_SLOT_RE.test(template)) {
     throw new Error('applyTemplate: template missing ARCHIFY:SVG_SLOT sentinel');
@@ -173,7 +175,7 @@ export function applyTemplate(template, {
   // Keep existing custom templates compatible when evidence is not requested.
   // Silently dropping verified evidence would be misleading, so the new slot
   // becomes mandatory only for the opt-in evidence path.
-  if (sourceEvidence && !template.includes(SOURCE_EVIDENCE_PLACEHOLDER)) {
+  if ((sourceEvidence || tour || contracts) && !template.includes(SOURCE_EVIDENCE_PLACEHOLDER)) {
     throw new Error(`applyTemplate: repository evidence requires placeholder ${JSON.stringify(SOURCE_EVIDENCE_PLACEHOLDER)}`);
   }
   // Function replacers: a literal `$&`, `$'`, `$\`` or `$$` in titles, labels,
@@ -195,9 +197,18 @@ export function applyTemplate(template, {
       : '')
     .replace(SVG_SLOT_RE, () => svg)
     .replace(CARDS_SLOT_RE, () => cards)
-    .replace(SOURCE_EVIDENCE_PLACEHOLDER, () => sourceEvidence
-      ? `    <script id="archify-source-evidence-data" type="application/json">${sourceEvidenceJson}</script>`
-      : '');
+    .replace(SOURCE_EVIDENCE_PLACEHOLDER, () => [
+      sourceEvidence
+        ? `    <script id="archify-source-evidence-data" type="application/json">${sourceEvidenceJson}</script>`
+        : '',
+      // The guided tour rides the same data slot. It is Viewer state only.
+      tour
+        ? `    <script id="archify-tour-data" type="application/json">${serializeScriptJson(tour)}</script>`
+        : '',
+      contracts
+        ? `    <script id="archify-contracts-data" type="application/json">${serializeScriptJson(contracts)}</script>`
+        : '',
+    ].filter(Boolean).join('\n'));
 }
 
 // CJK and other wide/fullwidth glyphs render at roughly twice the advance

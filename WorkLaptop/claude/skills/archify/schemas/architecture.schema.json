@@ -24,6 +24,8 @@
         "engineering_profile": { "enum": ["deployment-ownership"] },
         "repository": { "$ref": "common.schema.json#/$defs/repository" },
         "views": { "$ref": "common.schema.json#/$defs/guidedViews" },
+        "tour": { "$ref": "common.schema.json#/$defs/tour" },
+        "contracts": { "$ref": "common.schema.json#/$defs/contracts" },
         "legend": {
           "type": "object",
           "additionalProperties": false,
@@ -83,6 +85,7 @@
           "label": { "type": "string", "minLength": 1 },
           "sublabel": { "type": "string" },
           "tag": { "type": "string" },
+            "status": { "$ref": "common.schema.json#/$defs/buildStatus" },
           "icon": { "$ref": "common.schema.json#/$defs/nodeIcon" },
           "brand": { "$ref": "common.schema.json#/$defs/brandMark" },
           "sources": { "$ref": "common.schema.json#/$defs/sourceReferences" },

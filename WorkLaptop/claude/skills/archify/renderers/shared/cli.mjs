@@ -241,6 +241,8 @@ export function writeDiagram({ outPath, template, diagramType, meta, svg, cards,
     locale: meta.locale,
     visualPreset: meta.visual_preset || 'classic',
     sourceEvidence,
+    tour: Array.isArray(meta.tour) && meta.tour.length ? meta.tour : null,
+    contracts: meta.contracts || null,
   });
   let candidatePath;
   let candidateIdentity;
@@ -354,6 +356,84 @@ export function validateRelationshipIds(diagramType, diagram) {
 // and workflow compiler without performing filesystem operations (see #429).
 export function validateCrossCollectionContracts(diagramType, diagram) {
   validateRelationshipIds(diagramType, diagram);
+  validateTourReferences(diagramType, diagram);
+  validateContractReferences(diagramType, diagram);
+}
+
+// Each contract group belongs to one diagram node. Operation ids and type
+// names must be unique, because the Viewer links to them.
+export function validateContractReferences(diagramType, diagram) {
+  const contracts = diagram?.meta?.contracts;
+  if (!contracts) return;
+  const nodes = diagram[SEMANTIC_COLLECTIONS[diagramType]];
+  const nodeIds = new Set(Array.isArray(nodes) ? nodes.map((node) => node?.id).filter(Boolean) : []);
+  const problems = [];
+  const groupNodes = new Set();
+  const operationIds = new Set();
+  (contracts.groups || []).forEach((group, groupIndex) => {
+    const at = `/meta/contracts/groups/${groupIndex}`;
+    if (!nodeIds.has(group.node)) problems.push(`${at}/node names unknown node id ${JSON.stringify(group.node)}`);
+    if (groupNodes.has(group.node)) problems.push(`${at}/node repeats node ${JSON.stringify(group.node)}; put its operations in one group`);
+    groupNodes.add(group.node);
+    (group.operations || []).forEach((operation, operationIndex) => {
+      if (operationIds.has(operation.id)) problems.push(`${at}/operations/${operationIndex}/id duplicates operation id ${JSON.stringify(operation.id)}`);
+      operationIds.add(operation.id);
+    });
+  });
+  const typeNames = new Set();
+  (contracts.types || []).forEach((type, typeIndex) => {
+    if (typeNames.has(type.name)) problems.push(`/meta/contracts/types/${typeIndex}/name duplicates type ${JSON.stringify(type.name)}`);
+    typeNames.add(type.name);
+    if (!type.fields && !type.values) problems.push(`/meta/contracts/types/${typeIndex} needs fields or values`);
+  });
+  if (problems.length) {
+    throwDiagnosticProblems('Contract reference validation failed', problems, {
+      code: 'contracts/invalid-reference',
+      subject: { diagramType },
+    });
+  }
+}
+
+// A tour step focuses nodes and relationships by id. An unknown id gives a
+// step that highlights nothing, so the render fails instead.
+export function validateTourReferences(diagramType, diagram) {
+  const tour = diagram?.meta?.tour;
+  if (!Array.isArray(tour) || !tour.length) return;
+  const known = new Set();
+  const nodes = diagram[SEMANTIC_COLLECTIONS[diagramType]];
+  if (Array.isArray(nodes)) nodes.forEach((node) => { if (node?.id) known.add(node.id); });
+  const relationships = diagram[RELATIONSHIP_COLLECTIONS[diagramType]];
+  if (Array.isArray(relationships)) relationships.forEach((rel) => { if (rel?.id) known.add(rel.id); });
+  const problems = [];
+  const stepIds = new Set();
+  tour.forEach((step, index) => {
+    if (stepIds.has(step.id)) problems.push(`/meta/tour/${index}/id duplicates tour step id ${JSON.stringify(step.id)}`);
+    stepIds.add(step.id);
+    (step.focus || []).forEach((id, focusIndex) => {
+      if (!known.has(id)) {
+        problems.push(`/meta/tour/${index}/focus/${focusIndex} names unknown node or relationship id ${JSON.stringify(id)}`);
+      }
+    });
+    // A code source points at lines in the evidence repository. A doc source
+    // quotes a planning document (a story or a spec) for a design not built yet.
+    (step.sources || []).forEach((source, sourceIndex) => {
+      const at = `/meta/tour/${index}/sources/${sourceIndex}`;
+      if (source.kind === 'doc') {
+        if (!source.quote || !source.label) problems.push(`${at} is a doc source and needs both label and quote`);
+        if (source.line !== undefined || source.end_line !== undefined) problems.push(`${at} is a doc source and cannot have line or end_line`);
+      } else if (!source.path) {
+        problems.push(`${at} is a code source and needs path`);
+      } else if (source.quote !== undefined) {
+        problems.push(`${at} is a code source and cannot have quote; the lines come from the repository`);
+      }
+    });
+  });
+  if (problems.length) {
+    throwDiagnosticProblems('Tour reference validation failed', problems, {
+      code: 'tour/unknown-reference',
+      subject: { diagramType },
+    });
+  }
 }
 
 // Accessible name for the generated diagram SVG.

@@ -1,6 +1,6 @@
 ---
 name: dotfiles-backup
-description: Back up the work laptop configs (WezTerm, GlazeWM, Zebar, keys, shells, Zellij, git, Windows Terminal, yazi, generic Claude Code skills and plugins) to the DotFiles repo, then commit and push a branch for a PR. Trigger when the user says "backup my config", "backup dotfiles", "sync dotfiles", "push my configs", or "/dotfiles-backup".
+description: Back up the work laptop configs (WezTerm, GlazeWM, Zebar, keys, shells, Zellij, git, Windows Terminal, yazi, Zed, generic Claude Code skills and plugins) to the DotFiles repo, then commit and push a branch for a PR. Trigger when the user says "backup my config", "backup dotfiles", "sync dotfiles", "push my configs", or "/dotfiles-backup".
 ---
 
 # Dotfiles Backup
@@ -34,7 +34,6 @@ Compare the machine with `manifest.tsv`. Look for these items:
 
 Do not ask about these items. The user said no:
 - The work skills: blastradius, epicart, explain-changes, handoff, investigation, lattice-weekly-update, log-hours.
-- Zed (`%APPDATA%\Zed`): its settings hold an API token and the work MCP servers.
 
 If you find a candidate, ask the user if it goes in. Before you ask, read it and tell the user about company data, secrets, or credentials in it.
 - Never add credential files, token databases, caches, logs, or `.bak` copies.

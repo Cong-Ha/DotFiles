@@ -2,7 +2,7 @@
 // This module never contacts a remote server or reads the user's SSH config.
 // Public forge hosts select their provider automatically. GitLab is also
 // self-hosted, so an explicit `provider: "gitlab"` hint selects it on any host.
-const PROVIDER_HOSTS = { 'github.com': 'github', 'gitee.com': 'gitee', 'gitlab.com': 'gitlab' };
+const PROVIDER_HOSTS = { 'github.com': 'github', 'gitee.com': 'gitee', 'gitlab.com': 'gitlab', 'bitbucket.org': 'bitbucket' };
 
 export function parseRepositoryRemote(value, { authored = false, provider: providerHint } = {}) {
   if (typeof value !== 'string') return null;
@@ -41,7 +41,7 @@ export function parseRepositoryRemote(value, { authored = false, provider: provi
     ? 'standard' : `${protocol}${port}`;
   const pathKind = provider ? 'repository' : scp && !scpAbsolute ? 'relative' : 'absolute';
   // path-contract-allow: url-path -- GitHub and GitLab repository paths are case-insensitive URL identities.
-  const identityPath = provider === 'github' || provider === 'gitlab' ? repositoryPath.toLowerCase() : repositoryPath;
+  const identityPath = provider === 'github' || provider === 'gitlab' || provider === 'bitbucket' ? repositoryPath.toLowerCase() : repositoryPath;
   const encodedPath = segments.map(encodeURIComponent).join('/');
   const canonicalUrl = scp ? `git@${hostname}:${scpAbsolute ? '/' : ''}${repositoryPath}`
     : `${protocol}//${protocol === 'ssh:' ? 'git@' : ''}${url.host}/${encodedPath}`;
@@ -56,6 +56,12 @@ export function redactRepositoryRemote(value) {
 
 export function repositorySourceHref(provider, url, revision, source) {
   const encodedPath = source.path.split('/').map(encodeURIComponent).join('/');
+  if (provider === 'bitbucket') {
+    // Bitbucket Cloud line anchors: #lines-12 or #lines-12:40.
+    const range = source.line
+      ? `#lines-${source.line}${source.endLine && source.endLine !== source.line ? `:${source.endLine}` : ''}` : '';
+    return `${url}/src/${revision}/${encodedPath}${range}`;
+  }
   const end = source.endLine && source.endLine !== source.line
     ? `-${provider === 'github' ? 'L' : ''}${source.endLine}` : '';
   const fragment = source.line ? `#L${source.line}${end}` : '';
@@ -67,5 +73,6 @@ export function repositorySourceHref(provider, url, revision, source) {
 }
 
 export function repositoryTreeHref(provider, url, revision) {
+  if (provider === 'bitbucket') return `${url}/src/${revision}`;
   return `${url}/${provider === 'gitlab' ? '-/' : ''}tree/${revision}`;
 }

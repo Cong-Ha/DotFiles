@@ -145,6 +145,86 @@ function evidenceNodes(diagramType, diagram) {
   return { collection, nodes: Array.isArray(diagram?.[collection]) ? diagram[collection] : [] };
 }
 
+// A tour step shows the cited lines inline, so the reader does not leave the
+// page. The lines come from the pinned revision, the same source as the node
+// evidence. Long ranges are cut, and the web link shows the full range.
+const MAX_TOUR_SNIPPET_LINES = 120;
+// A contract shows only its declaration, so it embeds fewer lines.
+const MAX_CONTRACT_SNIPPET_LINES = 40;
+
+function attachTourSnippets(diagram, realRoot, revision, linkMode, location) {
+  const diagnostics = [];
+  const contents = new Map();
+  const resolve = (authored, at, maxLines) => {
+      try {
+        const sourcePath = verifiedSourcePath(authored.path, `${at}/path`);
+        const source = { ...authored, path: sourcePath };
+        const endLine = authored.end_line ?? authored.line;
+        if (authored.line && endLine < authored.line) {
+          evidenceFailure('repository-evidence/line-range-invalid', `${at} has end_line before line.`, {
+            subject: { path: at }, supportedFixes: ['use an end_line greater than or equal to line'],
+          });
+        }
+        if (!contents.has(sourcePath)) contents.set(sourcePath, runGit(realRoot, ['show', `${revision}:${sourcePath}`]));
+        const content = contents.get(sourcePath);
+        if (content.status !== 0) {
+          evidenceFailure('repository-evidence/file-missing', `${at} does not identify a readable file at revision ${revision}.`, {
+            subject: { path: at }, evidence: { sourcePath, revision },
+            supportedFixes: ['use a file path that exists at the pinned revision'],
+          });
+        }
+        if (linkMode === 'web') {
+          source.href = repositorySourceHref(location.provider, location.url, revision, { ...source, endLine });
+        }
+        if (!authored.line) return source;
+        const lines = content.stdout.split(/\r\n|\n|\r/);
+        if (/(?:\r\n|\n|\r)$/.test(content.stdout)) lines.pop();
+        if (endLine > lines.length) {
+          evidenceFailure('repository-evidence/line-out-of-range', `${at} requests line ${endLine}, but ${sourcePath} has ${lines.length} lines at revision ${revision}.`, {
+            subject: { path: at }, evidence: { sourcePath, requestedLine: endLine, lineCount: lines.length, revision },
+            supportedFixes: ['use a line range that exists at the pinned revision'],
+          });
+        }
+        const shownEnd = Math.min(endLine, authored.line + maxLines - 1);
+        source.snippet = { startLine: authored.line, lines: lines.slice(authored.line - 1, shownEnd), omitted: endLine - shownEnd };
+        return source;
+      } catch (error) {
+        if (!error?.archifyDiagnostics?.length) throw error;
+        diagnostics.push(...error.archifyDiagnostics);
+        return authored;
+      }
+  };
+
+  const tour = diagram?.meta?.tour;
+  if (Array.isArray(tour)) {
+    tour.forEach((step, stepIndex) => {
+      if (!Array.isArray(step?.sources)) return;
+      // A doc source quotes a planning document, not the evidence repository.
+      step.sources = step.sources.map((authored, sourceIndex) => (authored.kind === 'doc'
+        ? authored
+        : resolve(authored, `/meta/tour/${stepIndex}/sources/${sourceIndex}`, MAX_TOUR_SNIPPET_LINES)));
+    });
+  }
+
+  // Each operation and type can cite its declaration. The check proves that
+  // the lines exist, not that the authored signature matches them.
+  const contracts = diagram?.meta?.contracts;
+  if (contracts) {
+    (contracts.groups || []).forEach((group, groupIndex) => {
+      (group.operations || []).forEach((operation, operationIndex) => {
+        // A doc source points at a planning document, not the evidence repository.
+        if (operation.source && operation.source.kind !== 'doc') {
+          operation.source = resolve(operation.source, `/meta/contracts/groups/${groupIndex}/operations/${operationIndex}/source`, MAX_CONTRACT_SNIPPET_LINES);
+        }
+      });
+    });
+    (contracts.types || []).forEach((type, typeIndex) => {
+      if (type.source && type.source.kind !== 'doc') type.source = resolve(type.source, `/meta/contracts/types/${typeIndex}/source`, MAX_CONTRACT_SNIPPET_LINES);
+    });
+  }
+  if (diagnostics.length) throwDiagnosticError(diagnostics[0].message, diagnostics);
+}
+
 export function hasRepositoryEvidence(diagramType, diagram) {
   const authored = evidenceNodes(diagramType, diagram);
   if (!authored) return false;
@@ -180,7 +260,7 @@ export function verifyRepositoryEvidence(diagramType, diagram, repoRootInput) {
   }
   const linkMode = repository.link_mode ?? 'web';
   if (!['web', 'local-only'].includes(linkMode)) evidenceFailure('repository-evidence/link-mode-invalid', 'Repository link_mode must be web or local-only.');
-  if (repository.provider !== undefined && (!['github', 'gitee', 'gitlab'].includes(repository.provider) || repository.provider !== location.provider)) {
+  if (repository.provider !== undefined && (!['github', 'gitee', 'gitlab', 'bitbucket'].includes(repository.provider) || repository.provider !== location.provider)) {
     evidenceFailure('repository-evidence/provider-invalid', 'Repository provider must match its supported public host (github.com, gitee.com or gitlab.com); gitlab also names a self-managed GitLab host.', {
       subject: { path: '/meta/repository/provider' },
       supportedFixes: ['use the matching provider or omit provider and select link_mode: local-only'],
@@ -376,6 +456,8 @@ export function verifyRepositoryEvidence(diagramType, diagram, repoRootInput) {
       supportedFixes: [`add at least one verified /${collection} source or remove repository metadata`],
     });
   }
+
+  attachTourSnippets(diagram, realRoot, revision, linkMode, location);
 
   return {
     schemaVersion: 1,

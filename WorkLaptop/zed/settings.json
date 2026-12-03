@@ -1,0 +1,75 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "cli_default_open_behavior": "existing_window",
+  // Use Podman as the dev container runtime instead of Docker.
+  "use_podman": true,
+  // .NET debug adapter. The zed-netcoredbg dev extension supplies it.
+  // This path holds netcoredbg 3.2.0-1092, which supports .NET 10.
+  "dap": {
+    "netcoredbg": {
+      "binary": "C:\\Users\\CongHa\\AppData\\Local\\netcoredbg\\3.2.0-1092\\netcoredbg.exe",
+      "args": [],
+    },
+  },
+  "project_panel": {
+    "dock": "right",
+  },
+  "outline_panel": {
+    "dock": "right",
+  },
+  "collaboration_panel": {
+    "dock": "right",
+  },
+  "agent": {
+    "dock": "left",
+    "favorite_models": [],
+    "model_parameters": [],
+  },
+  "git_panel": {
+    "dock": "right",
+  },
+  "agent_servers": {
+    "claude-acp": {
+      "default_config_options": {
+        "mode": "auto",
+        "fast": "on"
+      },
+      "type": "registry",
+    },
+  },
+  "terminal": {
+    "toolbar": {
+      "breadcrumbs": false,
+    },
+  },
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
+  "session": {
+    "trust_all_worktrees": true,
+  },
+  "icon_theme": "Symbols Icon Theme",
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "dark",
+    "light": "One Light",
+    "dark": "Carbonfox - blurred",
+  },
+  // RMV dev extension: Zed runs this server with its own Node.js.
+  "lsp": {
+    "rmv": {
+      "settings": {
+        "server_path": "C:/Users/CongHa/RiderProjects/rmv-zed/server/dist/server.js",
+      },
+    },
+  },
+}

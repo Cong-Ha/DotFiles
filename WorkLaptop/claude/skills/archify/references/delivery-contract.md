@@ -642,3 +642,64 @@ status.
 Opening, preview status, Share Cards, and other viewer exports are not validation claims.
 
 Finalize receipt publication uses the same identity-bound, no-clobber publisher and explicit recovery records described above. The full and summary receipts must be distinct from the candidate, artifact, delivery metadata, and browser receipt. Their targets must be absent or single-link regular files; symlink receipt entries and hardlinked targets fail closed. A later claimant or changed parent stops publication and remains untouched. Default receipt names share the physical artifact namespace and are bounded for the host filename limit. The two receipts are published individually, not as a crash-atomic pair; only a completed passing command is a successful handoff.
+
+## Multi-diagram overview pages
+
+Read this section when you build one HTML page that embeds several finalized diagrams, for example a suite index published as a claude.ai Artifact.
+
+Embed each diagram in an `<iframe>` inside a `.frame` wrapper. Do not give the reader a link that opens a diagram in a new tab or window (`target="_blank"`, `window.open`). An Artifact host runs the page in a sandboxed frame with a cross-origin opener policy. A new window from that frame fails, and Firefox shows `NS_ERROR_DOM_COOP_FAILED`.
+
+Give each diagram an in-page **Expand** button instead. The button makes the frame cover the full viewport. A **Close (Esc)** button in the frame restores it. Esc works only while focus is on the overview page, because a click in the iframe moves focus into the diagram.
+
+Use this markup in each plate header:
+
+```html
+<button class="open" type="button" data-expand>Expand</button>
+```
+
+Use this CSS:
+
+```css
+.open { cursor: pointer; }
+.frame { position: relative; }
+.frame.expanded { position: fixed; inset: 0; z-index: 100; border-radius: 0; border: 0; }
+.frame.expanded iframe { height: 100vh; min-height: 0; }
+.frame .close { display: none; position: absolute; top: 10px; right: 12px; z-index: 1; }
+.frame.expanded .close { display: block; }
+body.has-expanded { overflow: hidden; }
+```
+
+Put this script at the end of the page:
+
+```html
+<script>
+(function () {
+  function close() {
+    var f = document.querySelector('.frame.expanded');
+    if (!f) return;
+    f.classList.remove('expanded');
+    document.body.classList.remove('has-expanded');
+    var b = f.closest('section').querySelector('[data-expand]');
+    if (b) b.focus();
+  }
+  document.querySelectorAll('.frame').forEach(function (f) {
+    var c = document.createElement('button');
+    c.type = 'button'; c.className = 'open close'; c.textContent = 'Close (Esc)';
+    c.addEventListener('click', close);
+    f.appendChild(c);
+  });
+  document.querySelectorAll('[data-expand]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      close();
+      var f = b.closest('section').querySelector('.frame');
+      f.classList.add('expanded');
+      document.body.classList.add('has-expanded');
+      f.querySelector('.close').focus();
+    });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
+</script>
+```
+
+Use the full page width for the overview. Do not set a `max-width` on the page wrapper, and do not center it with auto margins. Keep a navigation rail of 200px or less. Make each iframe `height: calc(100vh - 48px)` with a `min-height` of 560px, so a diagram keeps its resolution.

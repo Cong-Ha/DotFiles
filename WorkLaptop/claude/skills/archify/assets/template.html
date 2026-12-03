@@ -5039,6 +5039,244 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .relationship-pulse-overlay { display: none !important; }
       svg [data-node-id], svg [data-edge-from], svg [data-detail], svg [data-detail-anchor], svg [data-legend-hit], svg { transition: none !important; }
     }
+
+    /* Guided Tour (meta.tour). Viewer state only; export cleanup removes it. */
+    svg[data-tour-active] [data-node-id]:not([data-tour-on]),
+    svg[data-tour-active] [data-edge-from]:not([data-tour-on]) {
+      opacity: 0.12;
+      transition: opacity 240ms ease;
+    }
+    svg[data-tour-active] [data-node-id][data-tour-on],
+    svg[data-tour-active] [data-edge-from][data-tour-on] {
+      opacity: 1;
+      transition: opacity 240ms ease;
+    }
+    svg[data-tour-active] [data-node-id][data-tour-on] {
+      filter: drop-shadow(0 0 10px var(--arrow-emphasis));
+    }
+    .toolbar button.tour-launch {
+      color: var(--arrow-emphasis);
+      font-weight: 600;
+    }
+    .tour-launch-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--arrow-emphasis);
+      display: inline-block; margin-right: 6px;
+    }
+    .tour-launch-count {
+      margin-left: 6px; padding: 0 6px; border-radius: 999px;
+      border: 1px solid var(--toolbar-border); font-size: 11px; color: var(--text-muted);
+    }
+    .tour-panel {
+      position: fixed; right: 16px; top: 88px; bottom: 16px;
+      width: min(400px, calc(100vw - 32px));
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 16px 18px; z-index: 60; overflow: auto;
+      background: var(--toolbar-menu-bg); color: var(--toolbar-text);
+      border: 1px solid var(--toolbar-border); border-radius: 12px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+      font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .tour-panel[hidden] { display: none; }
+    .tour-head { display: flex; align-items: center; justify-content: space-between; }
+    .tour-count { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+    .tour-close {
+      background: none; border: 0; color: var(--text-muted); font-size: 22px; line-height: 1; cursor: pointer;
+    }
+    .tour-close:hover { color: var(--text); }
+    .tour-progress { height: 3px; background: var(--toolbar-border); border-radius: 2px; overflow: hidden; }
+    .tour-progress span { display: block; height: 100%; background: var(--arrow-emphasis); transition: width 240ms ease; }
+    .tour-title { margin: 4px 0 0; font-size: 18px; line-height: 1.3; color: var(--text); }
+    .tour-body p { margin: 0 0 10px; }
+    .tour-body .tour-what {
+      font-size: 15px; line-height: 1.5; color: var(--text);
+      padding: 0 0 10px; margin-bottom: 12px; border-bottom: 1px solid var(--toolbar-border);
+    }
+    .tour-body ul { margin: 0 0 10px; padding-left: 20px; }
+    .tour-body li { margin: 2px 0; }
+    .tour-body code, .tour-source code {
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px;
+      background: rgba(148, 163, 184, 0.14); padding: 1px 5px; border-radius: 4px;
+    }
+    .tour-body strong { color: var(--text); }
+    .tour-sources { display: flex; flex-direction: column; gap: 6px; }
+    .tour-sources:empty { display: none; }
+    .tour-sources-heading { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .tour-source {
+      border: 1px solid var(--toolbar-border); border-radius: 8px; overflow: hidden;
+    }
+    .tour-source[open] { border-color: var(--arrow-emphasis); }
+    .tour-source-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; cursor: pointer; list-style: none;
+    }
+    .tour-source-head::-webkit-details-marker { display: none; }
+    div.tour-source-head { cursor: default; }
+    details.tour-source > .tour-source-head::before {
+      content: "▸"; color: var(--text-muted); font-size: 11px; margin-top: 2px; transition: transform 150ms ease;
+    }
+    details.tour-source[open] > .tour-source-head::before { transform: rotate(90deg); }
+    .tour-source-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; word-break: break-all; }
+    .tour-source-label { font-size: 12px; color: var(--text-muted); }
+    .tour-source-link {
+      flex: none; font-size: 12px; color: var(--arrow-emphasis); text-decoration: none; white-space: nowrap; margin-top: 1px;
+    }
+    .tour-source-link:hover { text-decoration: underline; }
+    .tour-snippet {
+      margin: 0; padding: 8px 0; max-height: 320px; overflow: auto;
+      border-top: 1px solid var(--toolbar-border); background: rgba(2, 6, 23, 0.45);
+      font: 11.5px/1.5 "JetBrains Mono", ui-monospace, monospace; color: var(--toolbar-text); tab-size: 4;
+    }
+    :root[data-theme="light"] .tour-snippet { background: rgba(15, 23, 42, 0.04); }
+    .tour-line { display: block; padding-right: 10px; white-space: pre; }
+    .tour-ln {
+      display: inline-block; width: var(--tour-gutter, 4ch); padding: 0 10px 0 8px; margin-right: 8px;
+      text-align: right; color: var(--text-dim); user-select: none; border-right: 1px solid var(--toolbar-border);
+    }
+    .tour-omitted { display: block; padding: 4px 10px 0; color: var(--text-muted); font-style: italic; }
+    .tour-steps {
+      margin: 4px 0 0; padding: 10px 0 0 20px; border-top: 1px solid var(--toolbar-border);
+      font-size: 12.5px; color: var(--text-muted);
+    }
+    .tour-steps li { margin: 1px 0; }
+    .tour-steps button {
+      background: none; border: 0; padding: 2px 0; color: inherit; cursor: pointer; text-align: left; font: inherit;
+    }
+    .tour-steps button:hover { color: var(--text); }
+    .tour-steps li[data-done] { color: var(--text-faint); }
+    .tour-steps li[data-current] { color: var(--arrow-emphasis); font-weight: 600; }
+    .tour-nav {
+      margin-top: auto; display: flex; justify-content: space-between; gap: 8px; padding: 10px 0 2px;
+      position: sticky; bottom: -16px; background: var(--toolbar-menu-bg);
+    }
+    .tour-nav button {
+      flex: 1; padding: 8px 12px; border-radius: 8px; cursor: pointer; font: inherit;
+      background: transparent; color: var(--toolbar-text); border: 1px solid var(--toolbar-border);
+    }
+    .tour-nav button:disabled { opacity: 0.4; cursor: default; }
+    .tour-nav .tour-primary { background: var(--arrow-emphasis); border-color: var(--arrow-emphasis); color: #04110c; font-weight: 600; }
+    @media (min-width: 1100px) {
+      html[data-tour-open] body { padding-right: 432px; }
+    }
+    @media (max-width: 720px) {
+      .tour-panel { top: auto; height: 55vh; right: 8px; left: 8px; bottom: 8px; width: auto; }
+    }
+
+    /* Planned designs: build status on boxes and tour steps. */
+    svg [data-node-status="new"] > rect:nth-of-type(2) { stroke-dasharray: 6 4; }
+    /* The type rules color the border through these tokens, so status sets the tokens. */
+    svg [data-node-status="changed"] { --frontend-stroke: #f59e0b; --backend-stroke: #f59e0b; --database-stroke: #f59e0b; --cloud-stroke: #f59e0b; --security-stroke: #f59e0b; --messagebus-stroke: #f59e0b; --external-stroke: #f59e0b; }
+    svg [data-node-status="open"] { --frontend-stroke: #fb7185; --backend-stroke: #fb7185; --database-stroke: #fb7185; --cloud-stroke: #fb7185; --security-stroke: #fb7185; --messagebus-stroke: #fb7185; --external-stroke: #fb7185; }
+    svg [data-node-status="open"] > rect:nth-of-type(2) { stroke-dasharray: 2 3; }
+    .tour-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 10px; font-size: 12px; }
+    .tour-status {
+      padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; font-weight: 600;
+      letter-spacing: 0.02em; color: var(--text-muted);
+    }
+    .tour-status[data-status="new"] { color: var(--arrow-emphasis); border-style: dashed; }
+    .tour-status[data-status="changed"] { color: #f59e0b; }
+    .tour-status[data-status="open"] { color: #fb7185; border-style: dotted; }
+    .tour-delivered { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--text-muted); }
+    .tour-delivered-label { margin-right: 2px; }
+    .tour-delivered a, .tour-delivered span:not(.tour-delivered-label) {
+      padding: 1px 7px; border-radius: 6px; background: rgba(148, 163, 184, 0.14); color: var(--toolbar-text); text-decoration: none;
+    }
+    .tour-delivered a:hover { color: var(--arrow-emphasis); }
+    .tour-source-kind {
+      align-self: flex-start; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 0 6px; border-radius: 4px; border: 1px dashed var(--arrow-emphasis); color: var(--arrow-emphasis);
+    }
+    .tour-quote {
+      margin: 0; padding: 8px 12px; max-height: 320px; overflow: auto;
+      border-top: 1px solid var(--toolbar-border); border-left: 3px solid var(--arrow-emphasis);
+      background: rgba(2, 6, 23, 0.35); font-size: 12.5px; line-height: 1.5;
+    }
+    :root[data-theme="light"] .tour-quote { background: rgba(15, 23, 42, 0.04); }
+    .tour-quote p { margin: 0 0 6px; }
+    .tour-quote ul { margin: 0 0 6px; padding-left: 18px; }
+
+    /* Contracts (meta.contracts): operations per node, as an accordion. */
+    .contracts {
+      margin: 16px 0; padding: 16px 18px; border-radius: 12px;
+      border: 1px solid var(--panel-border); background: var(--panel); color: var(--toolbar-text);
+      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .contracts-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
+    .contracts-head h2 { margin: 0; font-size: 16px; color: var(--text); }
+    .contracts-count { font-size: 12px; color: var(--text-muted); }
+    .contracts-provenance {
+      font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px dashed #f59e0b; color: #f59e0b;
+    }
+    .contracts-provenance[data-provenance="extracted"] { border: 1px solid var(--arrow-emphasis); color: var(--arrow-emphasis); }
+    .contract-group { border: 1px solid var(--toolbar-border); border-radius: 10px; margin-top: 8px; overflow: hidden; }
+    .contract-group[data-flash] { border-color: var(--arrow-emphasis); box-shadow: 0 0 0 2px var(--arrow-emphasis); }
+    .contract-group-head, .contract-op-head {
+      display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; cursor: pointer; list-style: none;
+    }
+    .contract-group-head::-webkit-details-marker, .contract-op-head::-webkit-details-marker { display: none; }
+    .contract-group-head::before, .contract-op-head::before {
+      content: "▸"; color: var(--text-muted); font-size: 11px; transition: transform 150ms ease;
+    }
+    .contract-group[open] > .contract-group-head::before, .contract-op[open] > .contract-op-head::before { transform: rotate(90deg); }
+    .contract-group-name { font-weight: 600; color: var(--text); }
+    .contract-group-count {
+      font-size: 11px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--toolbar-border); color: var(--text-muted);
+    }
+    .contract-group-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .contract-op { border: 1px solid var(--toolbar-border); border-radius: 8px; background: rgba(2, 6, 23, 0.25); }
+    :root[data-theme="light"] .contract-op { background: rgba(15, 23, 42, 0.03); }
+    .contract-op[open] { border-color: var(--arrow-emphasis); }
+    .contract-op-head { flex-wrap: wrap; padding: 7px 10px; }
+    .contract-op-name { font: 600 13px/1.4 "JetBrains Mono", ui-monospace, monospace; color: var(--arrow-emphasis); }
+    .contract-op-summary { flex: 1 1 260px; font-size: 13px; color: var(--text-muted); }
+    .contract-op-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .contract-signature {
+      margin: 0; padding: 8px 10px; border-radius: 6px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+      background: rgba(2, 6, 23, 0.45); border: 1px solid var(--toolbar-border);
+      font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace; color: var(--toolbar-text);
+    }
+    :root[data-theme="light"] .contract-signature { background: rgba(15, 23, 42, 0.05); }
+    .contract-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 4px; }
+    .contract-row { padding: 5px 0; border-top: 1px solid var(--toolbar-border); }
+    .contract-section-title + .contract-row { border-top: 0; }
+    .contract-row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+    .contract-name { font: 600 12.5px/1.4 "JetBrains Mono", ui-monospace, monospace; color: var(--text); }
+    .contract-name:empty { display: none; }
+    .contract-type-text, .contract-code, .contract-values code, .contract-type-title code, .contract-source-head code {
+      font: 12px/1.4 "JetBrains Mono", ui-monospace, monospace; background: rgba(148, 163, 184, 0.14); padding: 1px 5px; border-radius: 4px;
+    }
+    .contract-code { color: #fb7185; }
+    .contract-type-link {
+      font: inherit; color: var(--arrow-emphasis); background: none; border: 0; padding: 0; cursor: pointer;
+      text-decoration: underline dotted; text-underline-offset: 2px;
+    }
+    .contract-type-link[aria-expanded="true"] { text-decoration-style: solid; }
+    .contract-flag { font-size: 11px; color: #f59e0b; }
+    .contract-flag-optional { color: var(--text-dim); }
+    .contract-desc { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .contract-desc code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; }
+    .contract-type-detail {
+      margin: 6px 0 2px 12px; padding: 6px 10px; border-left: 2px solid var(--arrow-emphasis);
+      background: rgba(52, 211, 153, 0.05); border-radius: 0 6px 6px 0;
+    }
+    .contract-type-title { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 12.5px; color: var(--text-muted); margin-bottom: 2px; }
+    .contract-values { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
+    .contract-source { border: 1px solid var(--toolbar-border); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+    .contract-source-head {
+      display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 5px 8px; cursor: pointer; list-style: none;
+      word-break: break-all; font-size: 12px;
+    }
+    .contract-source-head::-webkit-details-marker { display: none; }
+    .contract-source-head a { flex: none; color: var(--arrow-emphasis); text-decoration: none; }
+    .contract-source-head a:hover { text-decoration: underline; }
+    .tour-contracts { display: flex; flex-direction: column; gap: 6px; }
+    .tour-contracts:empty { display: none; }
+    .tour-contracts .contract-op-summary { flex-basis: 100%; }
+    .contract-hand, .contract-origin {
+      font-size: 11px; padding: 0 6px; border-radius: 4px; border: 1px dashed #f59e0b; color: #f59e0b; white-space: nowrap;
+    }
+    .contract-origin[data-from="doc-comment"], .contract-origin[data-from="code"] { border: 1px solid var(--toolbar-border); color: var(--text-muted); }
+    .contract-doc { margin: 0; font-size: 13px; color: var(--toolbar-text); }
   </style>
 </head>
 <body>
@@ -5884,6 +6122,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         clone.removeAttribute('data-route-journey');
         clone.removeAttribute('data-share-route');
         clone.removeAttribute('data-share-reach');
+        clone.removeAttribute('data-tour-active');
+        Array.prototype.forEach.call(clone.querySelectorAll('[data-tour-on]'), function (el) {
+          el.removeAttribute('data-tour-on');
+        });
         Array.prototype.forEach.call(clone.querySelectorAll('[data-reader-legend-corner]'), function (el) {
           el.removeAttribute('data-reader-legend-corner');
           el.style.removeProperty('--archify-reader-legend-transform');
@@ -14437,6 +14679,564 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         active: function () { return selectedKinds.length ? selectedKinds.slice() : null; },
         kinds: function () { return collectKinds().map(function (kind) { return { id: kind.id, count: kind.nodes.length }; }); }
       };
+    })();
+
+
+    /* ============================================================
+       Contracts — the operations of each node (meta.contracts), as an
+       accordion under the diagram: signature, parameters, return value,
+       errors and the cited declaration. A type name that the data defines
+       expands in place. A click on a node opens its group, and the tour
+       panel shows the operations of the nodes that a step focuses.
+       ============================================================ */
+    Archify.contracts = (function () {
+      var none = { forNodes: function () { return []; }, renderOperation: function () { return null; }, open: function () {} };
+      var data = document.getElementById('archify-contracts-data');
+      var svg = document.querySelector('.diagram-container svg');
+      if (!data || !svg) return none;
+      var contracts = null;
+      try { contracts = JSON.parse(data.textContent || 'null'); } catch (_) { contracts = null; }
+      if (!contracts || !Array.isArray(contracts.groups) || !contracts.groups.length) return none;
+
+      var types = Object.create(null);
+      (contracts.types || []).forEach(function (type) { types[type.name] = type; });
+      var groupsByNode = Object.create(null);
+      contracts.groups.forEach(function (group) { groupsByNode[group.node] = group; });
+      var groupElements = Object.create(null);
+      var STATUS_LABELS = { existing: 'Exists today', changed: 'Changes', 'new': 'New', open: 'Open' };
+      var extracted = contracts.provenance === 'extracted';
+      // True when any operation or type was read from a planning document.
+      var hasPlan = contracts.groups.some(function (group) {
+        return group.operations.some(function (operation) { return operation.source && operation.source.kind === 'doc'; });
+      }) || (contracts.types || []).some(function (type) { return type.source && type.source.kind === 'doc'; });
+      // The pinned revision, when the page carries verified repository evidence.
+      var revision = '';
+      try {
+        var evidence = document.getElementById('archify-source-evidence-data');
+        if (evidence) revision = (JSON.parse(evidence.textContent || '{}').repository || {}).shortRevision || '';
+      } catch (_) { revision = ''; }
+
+      function esc(text) {
+        return String(text).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function inline(text) {
+        return esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+      }
+      function el(tag, className, html) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (html !== undefined) node.innerHTML = html;
+        return node;
+      }
+      function nodeLabel(id) {
+        var node = svg.querySelector('[data-node-id="' + id.replace(/"/g, '\\"') + '"]');
+        return (node && node.getAttribute('data-node-label')) || id;
+      }
+
+      // A type text such as Result<EvaluationResult, Error> becomes code in
+      // which every defined type name is a button that expands the type.
+      function typeHtml(text) {
+        return '<code class="contract-type-text">' + esc(text).replace(/[A-Za-z_][A-Za-z0-9_]*/g, function (word) {
+          return types[word]
+            ? '<button type="button" class="contract-type-link" data-type="' + word + '" aria-expanded="false">' + word + '</button>'
+            : word;
+        }) + '</code>';
+      }
+      function fieldRow(field) {
+        var row = el('div', 'contract-row');
+        row.innerHTML =
+          '<div class="contract-row-head">' +
+            '<span class="contract-name">' + esc(field.name) + '</span>' +
+            typeHtml(field.type) +
+            (field.required === true ? '<span class="contract-flag">required</span>' : '') +
+            (field.required === false ? '<span class="contract-flag contract-flag-optional">optional</span>' : '') +
+          '</div>' +
+          (field.description ? '<div class="contract-desc">' + inline(field.description) + '</div>' : '');
+        return row;
+      }
+      function typeDetail(name, trail) {
+        var type = types[name];
+        var box = el('div', 'contract-type-detail');
+        box.setAttribute('data-type-detail', name);
+        box.setAttribute('data-trail', trail.concat(name).join(' '));
+        box.appendChild(el('div', 'contract-type-title', '<code>' + esc(name) + '</code>' +
+          (type.description ? '<span>' + inline(type.description) + '</span>' : '')));
+        if (Array.isArray(type.values) && type.values.length) {
+          box.appendChild(el('div', 'contract-values', type.values.map(function (v) { return '<code>' + esc(v) + '</code>'; }).join(' ')));
+        }
+        (type.fields || []).forEach(function (field) { box.appendChild(fieldRow(field)); });
+        if (type.source) box.appendChild(sourceBlock(type.source));
+        return box;
+      }
+      function section(title, children) {
+        var wrap = el('div', 'contract-section');
+        wrap.appendChild(el('div', 'contract-section-title', esc(title)));
+        children.forEach(function (child) { wrap.appendChild(child); });
+        return wrap;
+      }
+      function sourceBlock(source) {
+        var range = source.line ? ':' + source.line + (source.end_line && source.end_line !== source.line ? '-' + source.end_line : '') : '';
+        var block = el(source.snippet ? 'details' : 'div', 'contract-source');
+        // A doc source is a planned declaration in a story or an epic.
+        var isDoc = source.kind === 'doc';
+        var head = el(source.snippet ? 'summary' : 'div', 'contract-source-head',
+          (isDoc ? '<span class="tour-source-kind">Plan</span>' : '') +
+          '<code>' + esc(source.path + range) + '</code>' +
+          (source.href ? '<a href="' + esc(source.href) + '" target="_blank" rel="noopener noreferrer">' +
+            (isDoc ? 'Open doc' : 'Open in repo') + ' ↗</a>' : ''));
+        block.appendChild(head);
+        if (source.snippet) {
+          var pre = el('pre', 'tour-snippet');
+          pre.style.setProperty('--tour-gutter', String(String(source.snippet.startLine + source.snippet.lines.length).length + 1) + 'ch');
+          pre.innerHTML = source.snippet.lines.map(function (line, i) {
+            return '<span class="tour-line"><span class="tour-ln">' + (source.snippet.startLine + i) + '</span>' + esc(line) + '</span>';
+          }).join('') + (source.snippet.omitted > 0
+            ? '<span class="tour-omitted">… ' + source.snippet.omitted + ' more lines in the repository</span>' : '');
+          block.appendChild(pre);
+        }
+        return block;
+      }
+
+      // The text up to the first ". " that ends a sentence, outside `code`.
+      function firstSentence(text) {
+        var inCode = false;
+        for (var i = 0; i < text.length - 1; i++) {
+          if (text[i] === '`') inCode = !inCode;
+          else if (!inCode && text[i] === '.' && text[i + 1] === ' ' && /[A-Z`]/.test(text[i + 2] || '')) return text.slice(0, i + 1);
+        }
+        return text;
+      }
+
+      function renderOperation(operation) {
+        var item = el('details', 'contract-op');
+        item.setAttribute('data-operation', operation.id);
+        item.appendChild(el('summary', 'contract-op-head',
+          '<span class="contract-op-name">' + esc(operation.name) + '</span>' +
+          (operation.status ? '<span class="tour-status" data-status="' + esc(operation.status) + '">' + esc(STATUS_LABELS[operation.status] || operation.status) + '</span>' : '') +
+          '<span class="contract-op-summary">' + inline(firstSentence(operation.summary)) + '</span>'));
+        // In extracted data, name the parts that a person wrote, not the code.
+        var handWritten = Array.isArray(operation.hand_written) ? operation.hand_written : [];
+        if (extracted && handWritten.length) {
+          item.querySelector('summary').insertAdjacentHTML('beforeend',
+            '<span class="contract-hand" title="Not read from the code">hand-written: ' + esc(handWritten.join(', ')) + '</span>');
+        }
+        var body = el('div', 'contract-op-body');
+        // The header shows the first sentence. A longer doc comment shows in full here.
+        if (firstSentence(operation.summary) !== operation.summary) {
+          body.appendChild(el('p', 'contract-doc', inline(operation.summary)));
+        }
+        body.appendChild(el('pre', 'contract-signature', esc(operation.signature)));
+        if (Array.isArray(operation.params) && operation.params.length) {
+          body.appendChild(section('Parameters', operation.params.map(fieldRow)));
+        }
+        if (operation.returns) {
+          body.appendChild(section('Returns', [fieldRow({ name: '', type: operation.returns.type, description: operation.returns.description })]));
+        }
+        if (Array.isArray(operation.errors) && operation.errors.length) {
+          body.appendChild(section('Errors', operation.errors.map(function (error) {
+            var from = error.from || 'hand-written';
+            var origin = extracted
+              ? '<span class="contract-origin" data-from="' + esc(from) + '">' + esc(from === 'doc-comment' ? 'from doc comment' : from === 'code' ? 'from code' : 'hand-written') + '</span>'
+              : '';
+            return el('div', 'contract-row', '<div class="contract-row-head"><code class="contract-code">' + esc(error.code) + '</code>' + origin + '</div>' +
+              '<div class="contract-desc">' + inline(error.when) + '</div>');
+          })));
+        }
+        if (operation.source) body.appendChild(section('Declaration', [sourceBlock(operation.source)]));
+        item.appendChild(body);
+        return item;
+      }
+
+      // One click handler for every type button, in the section and in the
+      // tour panel. A second click closes the detail. A type that is already
+      // open higher up the same chain does not open again, so cycles stop.
+      document.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('.contract-type-link') : null;
+        if (!button) return;
+        event.preventDefault();
+        var row = button.closest('.contract-row') || button.closest('.contract-signature') || button.parentNode;
+        var name = button.getAttribute('data-type');
+        var open = row.querySelector(':scope > .contract-type-detail[data-type-detail="' + name + '"]');
+        if (open) {
+          open.remove();
+          button.setAttribute('aria-expanded', 'false');
+          return;
+        }
+        var parentDetail = row.closest('.contract-type-detail');
+        var trail = parentDetail ? parentDetail.getAttribute('data-trail').split(' ') : [];
+        if (trail.indexOf(name) >= 0) return;
+        row.appendChild(typeDetail(name, trail));
+        button.setAttribute('aria-expanded', 'true');
+      });
+
+      var root = el('section', 'contracts no-print');
+      root.id = 'contracts';
+      root.setAttribute('aria-labelledby', 'contracts-title');
+      var count = contracts.groups.reduce(function (sum, group) { return sum + group.operations.length; }, 0);
+      root.appendChild(el('header', 'contracts-head',
+        '<h2 id="contracts-title">Contracts</h2>' +
+        '<span class="contracts-count">' + count + ' operations</span>' +
+        '<span class="contracts-provenance" data-provenance="' + esc(contracts.provenance) + '">' +
+          (extracted
+            ? 'Read from the code' + (revision ? ' at ' + esc(revision) : '') +
+              (hasPlan ? ' and from planning documents (marked Plan)' : '') + '. Parts marked hand-written are not.'
+            : 'Hand-written: the declarations are checked, the signatures are not') + '</span>'));
+      contracts.groups.forEach(function (group) {
+        var details = el('details', 'contract-group');
+        details.setAttribute('data-node', group.node);
+        details.appendChild(el('summary', 'contract-group-head',
+          '<span class="contract-group-name">' + esc(group.title || nodeLabel(group.node)) + '</span>' +
+          '<span class="contract-group-count">' + group.operations.length + '</span>'));
+        var list = el('div', 'contract-group-body');
+        group.operations.forEach(function (operation) { list.appendChild(renderOperation(operation)); });
+        details.appendChild(list);
+        groupElements[group.node] = details;
+        root.appendChild(details);
+      });
+      var rail = document.getElementById('reader-rail');
+      var outline = document.getElementById('node-outline');
+      if (rail && outline && outline.parentNode === rail) rail.insertBefore(root, outline);
+      else if (rail) rail.appendChild(root);
+      else document.body.appendChild(root);
+
+      // A click on a node opens its contract group without moving the page.
+      svg.addEventListener('click', function (event) {
+        var node = event.target && event.target.closest ? event.target.closest('[data-node-id]') : null;
+        if (!node) return;
+        var details = groupElements[node.getAttribute('data-node-id')];
+        if (!details) return;
+        details.open = true;
+        details.setAttribute('data-flash', '');
+        setTimeout(function () { details.removeAttribute('data-flash'); }, 1200);
+      });
+
+      return {
+        forNodes: function (ids) {
+          var out = [];
+          (ids || []).forEach(function (id) {
+            var group = groupsByNode[id];
+            if (group) group.operations.forEach(function (operation) { out.push({ node: id, operation: operation }); });
+          });
+          return out;
+        },
+        renderOperation: renderOperation,
+        open: function (nodeId) {
+          var details = groupElements[nodeId];
+          if (!details) return;
+          details.open = true;
+          details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+    })();
+
+
+    /* ============================================================
+       Guided Tour — authored step-by-step walkthrough (meta.tour).
+       Each step focuses nodes and relationships, dims the rest, frames
+       the camera, and shows a panel with the step text and code links.
+       Arrow keys move between steps while the tour is open; Escape closes.
+       The tour is Viewer state only: export cleanup removes its marks.
+       ============================================================ */
+    Archify.tour = (function () {
+      var data = document.getElementById('archify-tour-data');
+      var svg = document.querySelector('.diagram-container svg');
+      if (!data || !svg) return { open: function () {}, close: function () {}, isOpen: function () { return false; } };
+      var steps = [];
+      try { steps = JSON.parse(data.textContent || '[]'); } catch (_) { steps = []; }
+      if (!Array.isArray(steps) || !steps.length) return { open: function () {}, close: function () {}, isOpen: function () { return false; } };
+
+      var index = -1;
+      var panel = document.createElement('aside');
+      panel.className = 'tour-panel no-print';
+      panel.id = 'tour-panel';
+      panel.hidden = true;
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'false');
+      panel.setAttribute('aria-labelledby', 'tour-title');
+      panel.innerHTML =
+        '<header class="tour-head">' +
+          '<span class="tour-count" id="tour-count"></span>' +
+          '<button type="button" class="tour-close" id="tour-close" aria-label="Close tour" title="Close tour (Esc)">&times;</button>' +
+        '</header>' +
+        '<div class="tour-progress" aria-hidden="true"><span id="tour-progress-bar"></span></div>' +
+        '<h2 class="tour-title" id="tour-title"></h2>' +
+        '<div class="tour-body" id="tour-body"></div>' +
+        '<div class="tour-sources" id="tour-sources"></div>' +
+        '<div class="tour-contracts" id="tour-contracts"></div>' +
+        '<ol class="tour-steps" id="tour-steps"></ol>' +
+        '<footer class="tour-nav">' +
+          '<button type="button" id="tour-prev" title="Previous step (Left arrow)">&larr; Back</button>' +
+          '<button type="button" id="tour-next" class="tour-primary" title="Next step (Right arrow)">Next &rarr;</button>' +
+        '</footer>';
+      document.body.appendChild(panel);
+
+      var countEl = panel.querySelector('#tour-count');
+      var titleEl = panel.querySelector('#tour-title');
+      var bodyEl = panel.querySelector('#tour-body');
+      var sourcesEl = panel.querySelector('#tour-sources');
+      var contractsEl = panel.querySelector('#tour-contracts');
+      var listEl = panel.querySelector('#tour-steps');
+      var barEl = panel.querySelector('#tour-progress-bar');
+      var prevBtn = panel.querySelector('#tour-prev');
+      var nextBtn = panel.querySelector('#tour-next');
+
+      steps.forEach(function (step, i) {
+        var li = document.createElement('li');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = step.title;
+        b.addEventListener('click', function () { go(i); });
+        li.appendChild(b);
+        listEl.appendChild(li);
+      });
+
+      var launch = document.createElement('button');
+      launch.type = 'button';
+      launch.id = 'btn-tour';
+      launch.className = 'tour-launch';
+      launch.title = 'Start the guided tour (' + steps.length + ' steps)';
+      launch.setAttribute('aria-controls', 'tour-panel');
+      launch.setAttribute('aria-expanded', 'false');
+      launch.innerHTML = '<span class="tour-launch-dot" aria-hidden="true"></span><span>Tour</span><span class="tour-launch-count">' + steps.length + '</span>';
+      var group = document.querySelector('.toolbar .toolbar-group');
+      if (group) group.insertBefore(launch, group.firstChild);
+      else document.body.appendChild(launch);
+      launch.addEventListener('click', function () { if (isOpen()) close(); else go(Math.max(0, index)); });
+
+      function esc(text) {
+        return String(text).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      // Small markdown subset: paragraphs, "- " lists, `code`, **bold**.
+      function inline(text) {
+        return esc(text)
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      }
+      function markdown(text) {
+        return String(text).split(/\n\s*\n/).map(function (block) {
+          var lines = block.split('\n');
+          if (lines.every(function (l) { return /^\s*-\s+/.test(l); })) {
+            return '<ul>' + lines.map(function (l) { return '<li>' + inline(l.replace(/^\s*-\s+/, '')) + '</li>'; }).join('') + '</ul>';
+          }
+          return '<p>' + inline(lines.join(' ')) + '</p>';
+        }).join('');
+      }
+      var STATUS_LABELS = { existing: 'Exists today', changed: 'Changes', 'new': 'New', open: 'Open' };
+      function sourceLabel(ref) {
+        if (ref.kind === 'doc') return ref.path || '';
+        var range = ref.line ? ':' + ref.line + (ref.end_line && ref.end_line !== ref.line ? '-' + ref.end_line : '') : '';
+        return ref.path + range;
+      }
+
+      function clearMarks() {
+        svg.removeAttribute('data-tour-active');
+        Array.prototype.forEach.call(svg.querySelectorAll('[data-tour-on]'), function (el) {
+          el.removeAttribute('data-tour-on');
+        });
+      }
+      function mark(step) {
+        clearMarks();
+        var wanted = Object.create(null);
+        step.focus.forEach(function (id) { wanted[id] = true; });
+        var nodeIds = [];
+        Array.prototype.forEach.call(svg.querySelectorAll('[data-node-id]'), function (node) {
+          if (wanted[node.getAttribute('data-node-id')]) {
+            node.setAttribute('data-tour-on', '');
+            nodeIds.push(node.getAttribute('data-node-id'));
+          }
+        });
+        var nodeSet = Object.create(null);
+        nodeIds.forEach(function (id) { nodeSet[id] = true; });
+        Array.prototype.forEach.call(svg.querySelectorAll('[data-edge-from][data-edge-to]'), function (edge) {
+          var id = edge.getAttribute('data-edge-id');
+          var from = edge.getAttribute('data-edge-from');
+          var to = edge.getAttribute('data-edge-to');
+          // A named relationship lights up with both of its ends.
+          if (id && wanted[id]) {
+            edge.setAttribute('data-tour-on', '');
+            [from, to].forEach(function (end) {
+              if (!nodeSet[end]) {
+                nodeSet[end] = true;
+                nodeIds.push(end);
+                var node = svg.querySelector('[data-node-id="' + end.replace(/"/g, '\\"') + '"]');
+                if (node) node.setAttribute('data-tour-on', '');
+              }
+            });
+          }
+        });
+        // A relationship between two focused nodes is part of the step,
+        // unless the step names relationships, then only those light up.
+        var namesEdges = step.focus.some(function (id) { return svg.querySelector('[data-edge-id="' + id.replace(/"/g, '\\"') + '"]'); });
+        if (!namesEdges) {
+          Array.prototype.forEach.call(svg.querySelectorAll('[data-edge-from][data-edge-to]'), function (edge) {
+            if (nodeSet[edge.getAttribute('data-edge-from')] && nodeSet[edge.getAttribute('data-edge-to')]) {
+              edge.setAttribute('data-tour-on', '');
+            }
+          });
+        }
+        svg.setAttribute('data-tour-active', '');
+        return nodeIds;
+      }
+
+      function render(nodeIds) {
+        var step = steps[index];
+        countEl.textContent = 'Step ' + (index + 1) + ' of ' + steps.length;
+        barEl.style.width = ((index + 1) / steps.length * 100) + '%';
+        titleEl.textContent = step.title;
+        // The purpose comes first, then the mechanism. A planned design adds
+        // its build status and the stories that deliver the step.
+        var meta = '';
+        if (step.status) {
+          meta += '<span class="tour-status" data-status="' + esc(step.status) + '">' + esc(STATUS_LABELS[step.status] || step.status) + '</span>';
+        }
+        if (Array.isArray(step.delivered_by) && step.delivered_by.length) {
+          meta += '<span class="tour-delivered"><span class="tour-delivered-label">Delivered by</span>' +
+            step.delivered_by.map(function (item) {
+              return item.href
+                ? '<a href="' + esc(item.href) + '" target="_blank" rel="noopener noreferrer">' + esc(item.label) + '</a>'
+                : '<span>' + esc(item.label) + '</span>';
+            }).join('') + '</span>';
+        }
+        bodyEl.innerHTML = (meta ? '<div class="tour-meta">' + meta + '</div>' : '') +
+          (step.what ? '<p class="tour-what">' + inline(step.what) + '</p>' : '') + markdown(step.body);
+        sourcesEl.innerHTML = '';
+        if (Array.isArray(step.sources) && step.sources.length) {
+          var heading = document.createElement('div');
+          heading.className = 'tour-sources-heading';
+          heading.textContent = step.sources.some(function (r) { return r.kind === 'doc'; }) ? 'Sources' : 'Code';
+          sourcesEl.appendChild(heading);
+          step.sources.forEach(function (ref, refIndex) {
+            // A source with embedded lines expands in place. The web link,
+            // when the repository has one, opens the full range.
+            var isDoc = ref.kind === 'doc';
+            var expandable = Boolean(ref.snippet || (isDoc && ref.quote));
+            var item = document.createElement(expandable ? 'details' : 'div');
+            item.className = 'tour-source';
+            if (isDoc) item.setAttribute('data-kind', 'doc');
+            if (expandable && refIndex === 0) item.open = true;
+            var head = document.createElement(expandable ? 'summary' : 'div');
+            head.className = 'tour-source-head';
+            var path = sourceLabel(ref);
+            head.innerHTML = '<span class="tour-source-text">' +
+              (isDoc ? '<span class="tour-source-kind">Plan</span>' : '') +
+              (ref.label ? '<span class="tour-source-label">' + esc(ref.label) + '</span>' : '') +
+              (path ? '<code>' + esc(path) + '</code>' : '') + '</span>';
+            if (ref.href) {
+              var link = document.createElement('a');
+              link.className = 'tour-source-link';
+              link.href = ref.href;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              link.textContent = (isDoc ? 'Open doc' : 'Open in repo') + ' ↗';
+              link.title = isDoc ? 'Open the planning document' : 'Open these lines in the repository';
+              link.addEventListener('click', function (e) { e.stopPropagation(); });
+              head.appendChild(link);
+            }
+            item.appendChild(head);
+            if (isDoc && ref.quote) {
+              var quote = document.createElement('blockquote');
+              quote.className = 'tour-quote';
+              quote.innerHTML = markdown(ref.quote);
+              item.appendChild(quote);
+            }
+            if (ref.snippet) {
+              var pre = document.createElement('pre');
+              pre.className = 'tour-snippet';
+              pre.style.setProperty('--tour-gutter', String(String(ref.snippet.startLine + ref.snippet.lines.length).length + 1) + 'ch');
+              pre.innerHTML = ref.snippet.lines.map(function (line, i) {
+                return '<span class="tour-line"><span class="tour-ln">' + (ref.snippet.startLine + i) + '</span>' + esc(line) + '</span>';
+              }).join('') + (ref.snippet.omitted > 0
+                ? '<span class="tour-omitted">… ' + ref.snippet.omitted + ' more lines in the repository</span>'
+                : '');
+              item.appendChild(pre);
+            }
+            sourcesEl.appendChild(item);
+          });
+        }
+        // The contracts of the focused nodes, collapsed, from Archify.contracts.
+        contractsEl.innerHTML = '';
+        var operations = Archify.contracts ? Archify.contracts.forNodes(nodeIds || []) : [];
+        if (operations.length) {
+          var contractsHeading = document.createElement('div');
+          contractsHeading.className = 'tour-sources-heading';
+          contractsHeading.textContent = 'Contracts';
+          contractsEl.appendChild(contractsHeading);
+          operations.forEach(function (entry) {
+            var rendered = Archify.contracts.renderOperation(entry.operation);
+            if (rendered) contractsEl.appendChild(rendered);
+          });
+        }
+        Array.prototype.forEach.call(listEl.children, function (li, i) {
+          li.toggleAttribute('data-current', i === index);
+          li.toggleAttribute('data-done', i < index);
+        });
+        prevBtn.disabled = index === 0;
+        nextBtn.innerHTML = index === steps.length - 1 ? 'Finish' : 'Next &rarr;';
+      }
+
+      function go(i) {
+        if (i < 0 || i >= steps.length) return;
+        if (Archify.focus && typeof Archify.focus.clear === 'function') {
+          try { Archify.focus.clear(); } catch (_) {}
+        }
+        index = i;
+        var opening = panel.hidden;
+        panel.hidden = false;
+        document.documentElement.setAttribute('data-tour-open', '');
+        launch.setAttribute('aria-expanded', 'true');
+        var nodeIds = mark(steps[index]);
+        render(nodeIds);
+        // The panel takes page width on wide screens, so let the reader
+        // layout measure again before the camera frames the step.
+        if (opening) window.dispatchEvent(new Event('resize'));
+        if (Archify.view && nodeIds.length) {
+          requestAnimationFrame(function () {
+            try { Archify.view.reveal(nodeIds, { reason: 'tour', padding: 64 }); } catch (_) {}
+          });
+        }
+        try { history.replaceState(null, '', '#tour=' + encodeURIComponent(steps[index].id)); } catch (_) {}
+      }
+      function close() {
+        if (!isOpen()) return;
+        panel.hidden = true;
+        document.documentElement.removeAttribute('data-tour-open');
+        launch.setAttribute('aria-expanded', 'false');
+        clearMarks();
+        window.dispatchEvent(new Event('resize'));
+        if (Archify.view) { try { Archify.view.reset(); } catch (_) {} }
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+        launch.focus();
+      }
+      function isOpen() { return !panel.hidden; }
+
+      prevBtn.addEventListener('click', function () { go(index - 1); });
+      nextBtn.addEventListener('click', function () { if (index === steps.length - 1) close(); else go(index + 1); });
+      panel.querySelector('#tour-close').addEventListener('click', close);
+
+      // Registered before the global shortcut handler, which skips
+      // events that are already handled.
+      document.addEventListener('keydown', function (e) {
+        if (!isOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(Math.min(steps.length - 1, index + 1)); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(Math.max(0, index - 1)); }
+        else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      });
+
+      // Deep link: #tour=<step-id> opens that step.
+      var match = /(?:^#|&)tour=([^&]+)/.exec(location.hash);
+      if (match) {
+        var wantedId = decodeURIComponent(match[1]);
+        var start = steps.findIndex(function (s) { return s.id === wantedId; });
+        if (start >= 0) requestAnimationFrame(function () { go(start); });
+      }
+
+      return { open: go, close: close, isOpen: isOpen, steps: function () { return steps.slice(); } };
     })();
 
 
